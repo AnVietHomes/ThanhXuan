@@ -567,5 +567,46 @@
 
         loadDataAndInitViewer();
     </script>
+
+    <script>
+  (function () {
+    function activatePanoramaView(viewName) {
+      if (!viewName) return;
+      const target = decodeURIComponent(viewName).trim().toLowerCase();
+      let attempts = 0;
+
+      const timer = setInterval(() => {
+        attempts++;
+        // Tìm tất cả nút bấm chuyển cảnh trên giao diện 360
+        const buttons = Array.from(document.querySelectorAll('button, a, [role="button"], .view-btn, .scene-btn'));
+        const matched = buttons.find((el) => {
+          const txt = (el.textContent || '').trim().toLowerCase();
+          return txt === target || (txt.length > 2 && txt.includes(target));
+        });
+
+        if (matched) {
+          matched.click();
+          clearInterval(timer);
+        } else if (attempts > 25) {
+          clearInterval(timer);
+        }
+      }, 200);
+    }
+
+    // 1. Tự động chuyển view nếu URL có tham số ?view=Ten_Tam_View
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const initialView = params.get('view');
+      if (initialView) activatePanoramaView(initialView);
+    });
+
+    // 2. Chuyển view tức thì không cần reload iframe khi Project Hub gửi lệnh postMessage
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'AVH_SWITCH_VIEW' && e.data.viewName) {
+        activatePanoramaView(e.data.viewName);
+      }
+    });
+  })();
+</script>
 </body>
 </html>
